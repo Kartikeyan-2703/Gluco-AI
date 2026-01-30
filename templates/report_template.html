@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GlucoAI Health Report</title>
+  <style>
+    /* ========================================
+       GlucoAI PDF Report - Design System
+       ======================================== */
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0b1220;
+      --bg-card: #111a2e;
+      --bg-divider: #1f2a44;
+      --accent-primary: #22d3ee;
+      --accent-secondary: #38bdf8;
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --text-heading: #f8fafc;
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.1);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.1);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245, 158, 11, 0.1);
+    }
+
+    @page {
+      size: A4;
+      margin: 20mm 15mm;
+    }
+
+    body {
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-size: 11px;
+      line-height: 1.6;
+      padding: 0;
+    }
+
+    .page {
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 30px;
+      background-color: var(--bg-primary);
+    }
+
+    /* ========================================
+       Header
+       ======================================== */
+    
+    .header {
+      text-align: center;
+      margin-bottom: 35px;
+      padding-bottom: 25px;
+      border-bottom: 1px solid var(--bg-divider);
+    }
+
+    .header-logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .header-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .header-icon::before {
+      content: "♥";
+      color: var(--bg-primary);
+      font-size: 18px;
+    }
+
+    .header h1 {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text-heading);
+      letter-spacing: -0.5px;
+    }
+
+    .header h1 span {
+      color: var(--accent-primary);
+    }
+
+    .header-subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .header-accent-line {
+      width: 80px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+      margin: 15px auto 0;
+      border-radius: 2px;
+      box-shadow: 0 0 15px rgba(34, 211, 238, 0.4);
+    }
+
+    /* ========================================
+       Section Styling
+       ======================================== */
+    
+    .section {
+      margin-bottom: 28px;
+      page-break-inside: avoid;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-heading);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 20px;
+      background: var(--accent-primary);
+      border-radius: 2px;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid var(--bg-divider);
+    }
+
+    .card-highlight {
+      border: 1px solid var(--accent-primary);
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.1);
+    }
+
+    /* ========================================
+       User Details Table
+       ======================================== */
+    
+    .user-details-grid {
+      display: table;
+      width: 100%;
+    }
+
+    .user-details-row {
+      display: table-row;
+    }
+
+    .user-details-cell {
+      display: table-cell;
+      padding: 10px 15px;
+      border-bottom: 1px solid var(--bg-divider);
+      width: 50%;
+    }
+
+    .user-details-row:last-child .user-details-cell {
+      border-bottom: none;
+    }
+
+    .user-details-label {
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 3px;
+    }
+
+    .user-details-value {
+      color: var(--text-heading);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    /* ========================================
+       Tables
+       ======================================== */
+    
+    .data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-radius: 10px;
+      overflow: hidden;
+      background-color: var(--bg-card);
+      border: 1px solid var(--bg-divider);
+    }
+
+    .data-table th {
+      background-color: var(--bg-divider);
+      color: var(--text-heading);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 14px 16px;
+      text-align: left;
+    }
+
+    .data-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--bg-divider);
+      font-size: 12px;
+    }
+
+    .data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .data-table tr:hover {
+      background-color: rgba(34, 211, 238, 0.03);
+    }
+
+    /* Status Badges */
+    .status-normal {
+      background-color: var(--success-bg);
+      color: var(--success);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      display: inline-block;
+    }
+
+    .status-prediabetic {
+      background-color: var(--warning-bg);
+      color: var(--warning);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      display: inline-block;
+    }
+
+    .status-diabetic {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      display: inline-block;
+    }
+
+    /* ========================================
+       Risk Forecast Section
+       ======================================== */
+    
+    .forecast-highlight {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.08), rgba(56, 189, 248, 0.05));
+      border: 1px solid var(--accent-primary);
+      border-radius: 12px;
+      padding: 24px;
+      margin-top: 20px;
+    }
+
+    .forecast-header {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 18px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--bg-divider);
+    }
+
+    .forecast-badge {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: var(--bg-primary);
+      padding: 8px 16px;
+      border-radius: 25px;
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .forecast-confidence {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .forecast-confidence strong {
+      color: var(--accent-primary);
+    }
+
+    .forecast-subsection {
+      margin-bottom: 16px;
+    }
+
+    .forecast-subsection-title {
+      color: var(--text-heading);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .forecast-subsection-title::before {
+      content: "◆";
+      color: var(--accent-primary);
+      font-size: 8px;
+    }
+
+    .forecast-list {
+      list-style: none;
+      padding-left: 18px;
+    }
+
+    .forecast-list li {
+      position: relative;
+      padding: 6px 0;
+      padding-left: 15px;
+      font-size: 11px;
+      color: var(--text-main);
+    }
+
+    .forecast-list li::before {
+      content: "→";
+      position: absolute;
+      left: 0;
+      color: var(--accent-primary);
+      font-size: 10px;
+    }
+
+    .forecast-summary {
+      background-color: rgba(34, 211, 238, 0.05);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 11px;
+      color: var(--text-main);
+      line-height: 1.7;
+      border-left: 3px solid var(--accent-primary);
+    }
+
+    /* ========================================
+       Diet & Lifestyle Section
+       ======================================== */
+    
+    .preferences-grid {
+      display: table;
+      width: 100%;
+      margin-bottom: 20px;
+    }
+
+    .preferences-row {
+      display: table-row;
+    }
+
+    .preferences-cell {
+      display: table-cell;
+      width: 25%;
+      padding: 12px;
+      text-align: center;
+      background-color: rgba(34, 211, 238, 0.05);
+      border-right: 1px solid var(--bg-divider);
+    }
+
+    .preferences-cell:last-child {
+      border-right: none;
+    }
+
+    .preferences-cell:first-child {
+      border-radius: 8px 0 0 8px;
+    }
+
+    .preferences-cell:last-child {
+      border-radius: 0 8px 8px 0;
+    }
+
+    .preferences-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 5px;
+    }
+
+    .preferences-value {
+      font-size: 13px;
+      color: var(--accent-primary);
+      font-weight: 600;
+    }
+
+    .recommendations-columns {
+      display: table;
+      width: 100%;
+      table-layout: fixed;
+    }
+
+    .recommendations-column {
+      display: table-cell;
+      width: 50%;
+      padding: 0 10px;
+      vertical-align: top;
+    }
+
+    .recommendations-column:first-child {
+      padding-left: 0;
+      border-right: 1px solid var(--bg-divider);
+    }
+
+    .recommendations-column:last-child {
+      padding-right: 0;
+    }
+
+    .recommendations-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-heading);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-diet::before {
+      content: "🥗";
+    }
+
+    .icon-lifestyle::before {
+      content: "🏃";
+    }
+
+    .recommendations-list {
+      list-style: none;
+    }
+
+    .recommendations-list li {
+      position: relative;
+      padding: 8px 0;
+      padding-left: 20px;
+      font-size: 11px;
+      color: var(--text-main);
+      border-bottom: 1px dotted var(--bg-divider);
+    }
+
+    .recommendations-list li:last-child {
+      border-bottom: none;
+    }
+
+    .recommendations-list li::before {
+      content: "●";
+      position: absolute;
+      left: 0;
+      color: var(--accent-primary);
+      font-size: 8px;
+      top: 10px;
+    }
+
+    /* ========================================
+       Disclaimer
+       ======================================== */
+    
+    .disclaimer {
+      background-color: rgba(156, 163, 175, 0.08);
+      border-radius: 8px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--text-muted);
+      margin-top: 30px;
+    }
+
+    .disclaimer-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .disclaimer-text {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-style: italic;
+      line-height: 1.7;
+    }
+
+    /* ========================================
+       Footer
+       ======================================== */
+    
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--bg-divider);
+    }
+
+    .footer-brand {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .footer-brand strong {
+      color: var(--accent-primary);
+    }
+
+    .footer-meta {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* ========================================
+       Page Breaks
+       ======================================== */
+    
+    .page-break {
+      page-break-before: always;
+    }
+
+    .avoid-break {
+      page-break-inside: avoid;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    
+    <!-- ========================================
+         HEADER
+         ======================================== -->
+    <header class="header">
+      <div class="header-logo">
+        <div class="header-icon"></div>
+        <h1>Gluco<span>AI</span></h1>
+      </div>
+      <p class="header-subtitle">AI-Powered Diabetes Health Report</p>
+      <div class="header-accent-line"></div>
+    </header>
+
+    <!-- ========================================
+         USER DETAILS SECTION
+         ======================================== -->
+    <section class="section">
+      <h2 class="section-title">User Information</h2>
+      <div class="card">
+        <div class="user-details-grid">
+          <div class="user-details-row">
+            <div class="user-details-cell">
+              <div class="user-details-label">Full Name</div>
+              <div class="user-details-value">{{USER_NAME}}</div>
+            </div>
+            <div class="user-details-cell">
+              <div class="user-details-label">Email</div>
+              <div class="user-details-value">{{USER_EMAIL}}</div>
+            </div>
+          </div>
+          <div class="user-details-row">
+            <div class="user-details-cell">
+              <div class="user-details-label">Age</div>
+              <div class="user-details-value">{{USER_AGE}} years</div>
+            </div>
+            <div class="user-details-cell">
+              <div class="user-details-label">Gender</div>
+              <div class="user-details-value">{{USER_GENDER}}</div>
+            </div>
+          </div>
+          <div class="user-details-row">
+            <div class="user-details-cell">
+              <div class="user-details-label">User Type</div>
+              <div class="user-details-value">{{USER_TYPE}}</div>
+            </div>
+            <div class="user-details-cell">
+              <div class="user-details-label">Report Generated</div>
+              <div class="user-details-value">{{REPORT_DATE}}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================
+         BLOOD SUGAR HISTORY
+         ======================================== -->
+    <section class="section">
+      <h2 class="section-title">Blood Sugar History (Last 5 Records)</h2>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Glucose Level (mg/dL)</th>
+            <th>BMI</th>
+            <th>Prediction</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{RECORD_1_DATE}}</td>
+            <td>{{RECORD_1_GLUCOSE}}</td>
+            <td>{{RECORD_1_BMI}}</td>
+            <td><span class="status-normal">Normal</span></td>
+          </tr>
+          <tr>
+            <td>{{RECORD_2_DATE}}</td>
+            <td>{{RECORD_2_GLUCOSE}}</td>
+            <td>{{RECORD_2_BMI}}</td>
+            <td><span class="status-prediabetic">Prediabetic</span></td>
+          </tr>
+          <tr>
+            <td>{{RECORD_3_DATE}}</td>
+            <td>{{RECORD_3_GLUCOSE}}</td>
+            <td>{{RECORD_3_BMI}}</td>
+            <td><span class="status-normal">Normal</span></td>
+          </tr>
+          <tr>
+            <td>{{RECORD_4_DATE}}</td>
+            <td>{{RECORD_4_GLUCOSE}}</td>
+            <td>{{RECORD_4_BMI}}</td>
+            <td><span class="status-diabetic">Diabetic</span></td>
+          </tr>
+          <tr>
+            <td>{{RECORD_5_DATE}}</td>
+            <td>{{RECORD_5_GLUCOSE}}</td>
+            <td>{{RECORD_5_BMI}}</td>
+            <td><span class="status-normal">Normal</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ========================================
+         DIABETES RISK FORECAST
+         ======================================== -->
+    <section class="section">
+      <h2 class="section-title">Risk Forecast Overview</h2>
+      
+      <!-- Risk Trend History Table -->
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Risk Trend</th>
+            <th>Confidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{FORECAST_1_DATE}}</td>
+            <td>{{FORECAST_1_TREND}}</td>
+            <td>{{FORECAST_1_CONFIDENCE}}</td>
+          </tr>
+          <tr>
+            <td>{{FORECAST_2_DATE}}</td>
+            <td>{{FORECAST_2_TREND}}</td>
+            <td>{{FORECAST_2_CONFIDENCE}}</td>
+          </tr>
+          <tr>
+            <td>{{FORECAST_3_DATE}}</td>
+            <td>{{FORECAST_3_TREND}}</td>
+            <td>{{FORECAST_3_CONFIDENCE}}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Latest Risk Forecast - Detailed Analysis -->
+      <div class="forecast-highlight avoid-break">
+        <h3 style="font-size: 14px; color: var(--text-heading); margin-bottom: 15px; font-weight: 600;">
+          Latest Risk Forecast Analysis
+        </h3>
+        
+        <div class="forecast-header">
+          <span class="forecast-badge">{{LATEST_RISK_TREND}}</span>
+          <span class="forecast-confidence">Confidence Level: <strong>{{LATEST_CONFIDENCE}}%</strong></span>
+        </div>
+
+        <div class="forecast-subsection">
+          <h4 class="forecast-subsection-title">Reasoning</h4>
+          <ul class="forecast-list">
+            <li>{{REASONING_1}}</li>
+            <li>{{REASONING_2}}</li>
+            <li>{{REASONING_3}}</li>
+          </ul>
+        </div>
+
+        <div class="forecast-subsection">
+          <h4 class="forecast-subsection-title">Future Outlook</h4>
+          <ul class="forecast-list">
+            <li>{{OUTLOOK_1}}</li>
+            <li>{{OUTLOOK_2}}</li>
+            <li>{{OUTLOOK_3}}</li>
+          </ul>
+        </div>
+
+        <div class="forecast-summary">
+          {{FORECAST_SUMMARY}}
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================
+         DIET & LIFESTYLE RECOMMENDATIONS
+         ======================================== -->
+    <section class="section page-break">
+      <h2 class="section-title">Latest Diet & Lifestyle Plan</h2>
+      <div class="card">
+        <!-- Preferences Grid -->
+        <div class="preferences-grid">
+          <div class="preferences-row">
+            <div class="preferences-cell">
+              <div class="preferences-label">Diet Preference</div>
+              <div class="preferences-value">{{DIET_PREFERENCE}}</div>
+            </div>
+            <div class="preferences-cell">
+              <div class="preferences-label">Meals per Day</div>
+              <div class="preferences-value">{{MEALS_PER_DAY}}</div>
+            </div>
+            <div class="preferences-cell">
+              <div class="preferences-label">Cultural Preference</div>
+              <div class="preferences-value">{{CULTURAL_PREFERENCE}}</div>
+            </div>
+            <div class="preferences-cell">
+              <div class="preferences-label">Eating Out</div>
+              <div class="preferences-value">{{EATING_OUT_FREQUENCY}}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recommendations Columns -->
+        <div class="recommendations-columns">
+          <div class="recommendations-column">
+            <h4 class="recommendations-title"><span class="icon-diet"></span> Diet Tips</h4>
+            <ul class="recommendations-list">
+              <li>{{DIET_TIP_1}}</li>
+              <li>{{DIET_TIP_2}}</li>
+              <li>{{DIET_TIP_3}}</li>
+              <li>{{DIET_TIP_4}}</li>
+              <li>{{DIET_TIP_5}}</li>
+            </ul>
+          </div>
+          <div class="recommendations-column">
+            <h4 class="recommendations-title"><span class="icon-lifestyle"></span> Lifestyle Suggestions</h4>
+            <ul class="recommendations-list">
+              <li>{{LIFESTYLE_1}}</li>
+              <li>{{LIFESTYLE_2}}</li>
+              <li>{{LIFESTYLE_3}}</li>
+              <li>{{LIFESTYLE_4}}</li>
+              <li>{{LIFESTYLE_5}}</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================
+         HEALTH DISCLAIMER
+         ======================================== -->
+    <div class="disclaimer avoid-break">
+      <div class="disclaimer-title">Important Disclaimer</div>
+      <p class="disclaimer-text">
+        This report is generated using AI-based analysis and is intended for informational purposes only. 
+        It does not constitute a medical diagnosis and should not replace consultation with a qualified healthcare professional. 
+        Always consult your doctor or healthcare provider before making any changes to your diet, exercise routine, or medication.
+      </p>
+    </div>
+
+    <!-- ========================================
+         FOOTER
+         ======================================== -->
+    <footer class="footer">
+      <p class="footer-brand">Generated by <strong>GlucoAI</strong></p>
+      <p class="footer-meta">{{GENERATION_DATETIME}} · Page {{PAGE_NUMBER}}</p>
+    </footer>
+
+  </div>
+</body>
+</html>

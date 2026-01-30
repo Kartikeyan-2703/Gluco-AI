@@ -9,11 +9,17 @@ from typing import Optional, Dict
 from PIL import Image
 import pytesseract
 from pdf2image import convert_from_bytes
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi import BackgroundTasks, FastAPI, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel, Field
 import pytesseract
 import os
 import pytesseract
+import smtplib
+from email.message import EmailMessage
+import smtplib
+import os
+
+
 
 if os.name == "nt":
     pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
@@ -25,7 +31,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, Column, String, DateTime
-from sqlalchemy.orm import sessionmaker, declarative_base
+from sqlalchemy.orm import sessionmaker, declarative_base, Session
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -46,6 +52,9 @@ from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_core.prompts import PromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 from db import Base, SessionLocal
+from jinja2 import Environment, FileSystemLoader
+import pdfkit
+
 
 # --------------------------------------------------
 # Load Environment Variables
@@ -114,22 +123,29 @@ def create_access_token(data: dict):
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
 
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
 
 def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db)  # ✅ shared session
 ):
     token = credentials.credentials
 
     try:
-        payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM],options={"verify_exp": True})
+        payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
         user_id = payload.get("user_id")
 
         if not user_id:
             raise HTTPException(status_code=401, detail="Invalid token")
 
-        db = SessionLocal()
         user = db.query(User).filter(User.id == uuid.UUID(user_id)).first()
-        db.close()
 
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
@@ -138,7 +154,6 @@ def get_current_user(
 
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
-
 
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
@@ -1192,3 +1207,141 @@ def get_me(current_user: User = Depends(get_current_user)):
             "created_at": latest_diet.created_at
         } if latest_diet else None
     }
+
+# --------------------------------------------------
+
+def send_mail_with_pdf(to_email, subject, body, pdf_paths: list[str]):
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = os.getenv("SENDER_MAIL")
+    msg["To"] = to_email
+    msg.set_content(body)
+
+    for path in pdf_paths:
+        if path:
+            with open(path, "rb") as f:
+                msg.add_attachment(
+                    f.read(),
+                    maintype="application",
+                    subtype="pdf",
+                    filename=os.path.basename(path)
+                )
+
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+        smtp.login(
+            os.getenv("SENDER_MAIL"),
+            os.getenv("APP_PASSWORD")
+        )
+        smtp.send_message(msg)
+
+env = Environment(loader=FileSystemLoader("templates"))
+
+
+pdf_config = pdfkit.configuration(
+    wkhtmltopdf=r"C:\Program Files\wkhtmltopdf\bin\wkhtmltopdf.exe"
+)
+
+
+@app.get("/generate-report")
+def generate_report(
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+
+    user = current_user
+
+    records = (
+        db.query(DiabetesRecord)
+        .filter(DiabetesRecord.user_id == user.id)
+        .order_by(DiabetesRecord.created_at.desc())
+        .limit(5)
+        .all()
+    )
+
+    forecasts = (
+        db.query(RiskTrend)
+        .filter(RiskTrend.user_id == user.id)
+        .order_by(RiskTrend.created_at.desc())
+        .limit(3)
+        .all()
+    )
+
+    latest_forecast = forecasts[0] if forecasts else None
+
+    diet = (
+        db.query(DietRecommendation)
+        .filter(DietRecommendation.user_id == user.id)
+        .order_by(DietRecommendation.created_at.desc())
+        .first()
+    )
+
+    template = env.get_template("report_template.html")
+
+    html_content = template.render(
+        USER_NAME=user.name,
+        USER_EMAIL=user.email,
+        USER_AGE="—",
+        USER_GENDER="—",
+        USER_TYPE="Registered User",
+        REPORT_DATE=datetime.now().strftime("%d %b %Y"),
+
+        RECORD_1_DATE=str(records[0].created_at.date()) if len(records) > 0 else "-",
+        RECORD_1_GLUCOSE=records[0].glucose if len(records) > 0 else "-",
+        RECORD_1_BMI=records[0].bmi if len(records) > 0 else "-",
+
+        RECORD_2_DATE=str(records[1].created_at.date()) if len(records) > 1 else "-",
+        RECORD_2_GLUCOSE=records[1].glucose if len(records) > 1 else "-",
+        RECORD_2_BMI=records[1].bmi if len(records) > 1 else "-",
+
+        RECORD_3_DATE=str(records[2].created_at.date()) if len(records) > 2 else "-",
+        RECORD_3_GLUCOSE=records[2].glucose if len(records) > 2 else "-",
+        RECORD_3_BMI=records[2].bmi if len(records) > 2 else "-",
+
+        RECORD_4_DATE=str(records[3].created_at.date()) if len(records) > 3 else "-",
+        RECORD_4_GLUCOSE=records[3].glucose if len(records) > 3 else "-",
+        RECORD_4_BMI=records[3].bmi if len(records) > 3 else "-",
+
+        RECORD_5_DATE=str(records[4].created_at.date()) if len(records) > 4 else "-",
+        RECORD_5_GLUCOSE=records[4].glucose if len(records) > 4 else "-",
+        RECORD_5_BMI=records[4].bmi if len(records) > 4 else "-",
+
+        LATEST_RISK_TREND=latest_forecast.risk_trend if latest_forecast else "N/A",
+        LATEST_CONFIDENCE="82",
+
+        DIET_PREFERENCE="Balanced",
+        MEALS_PER_DAY="3",
+        CULTURAL_PREFERENCE="Indian",
+        EATING_OUT_FREQUENCY="Rarely",
+
+        DIET_TIP_1=diet.foods_to_prefer_breakfast[0] if diet else "-",
+        DIET_TIP_2=diet.foods_to_prefer_lunch[0] if diet else "-",
+        DIET_TIP_3=diet.foods_to_prefer_dinner[0] if diet else "-",
+        DIET_TIP_4=diet.foods_to_limit[0] if diet else "-",
+        DIET_TIP_5=diet.tips[0] if diet else "-",
+
+        LIFESTYLE_1=diet.tips[1] if diet and len(diet.tips) > 1 else "-",
+        LIFESTYLE_2=diet.tips[2] if diet and len(diet.tips) > 2 else "-",
+        LIFESTYLE_3=diet.tips[3] if diet and len(diet.tips) > 3 else "-",
+        LIFESTYLE_4=diet.tips[4] if diet and len(diet.tips) > 4 else "-",
+        LIFESTYLE_5="Stay hydrated",
+
+        GENERATION_DATETIME=datetime.now().strftime("%d %b %Y %H:%M"),
+        PAGE_NUMBER="1"
+    )
+
+    os.makedirs("reports", exist_ok=True)
+    pdf_path = f"reports/report_{user.id}.pdf"
+
+    pdfkit.from_string(html_content, pdf_path, configuration=pdf_config)
+
+
+    background_tasks.add_task(
+    send_mail_with_pdf,
+    user.email,
+    "Your GlucoAI Health Report",
+    "Hi, your AI-generated diabetes health report is attached.",
+    [pdf_path]  # must be list
+    )
+
+    return {"html": html_content, "pdf_path": pdf_path}
