@@ -21,6 +21,9 @@ interface Message {
   timestamp: Date;
 }
 
+const STORAGE_KEY = "glucoai_chat_messages";
+
+
 const welcomeMessage: Message = {
   id: "welcome",
   role: "assistant",
@@ -37,6 +40,24 @@ export default function Chatbot() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const stored = localStorage.getItem(STORAGE_KEY);
+
+    if (stored) {
+      try {
+        setMessages(
+          JSON.parse(stored).map((m: any) => ({
+            ...m,
+            timestamp: new Date(m.timestamp),
+          }))
+        );
+      } catch (err) {
+        console.error("Failed to restore chat history", err);
+      }
+    }
+  }, []);
+
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -55,12 +76,18 @@ export default function Chatbot() {
     const userMessage: Message = {
       id: Date.now().toString(),
       role: "user",
-      content: uploadedFile ? `[Uploaded: ${uploadedFile.name}]\n${question}` : question,
+      content: uploadedFile
+        ? `[Uploaded: ${uploadedFile.name}]\n${question}`
+        : question,
       timestamp: new Date(),
     };
 
     // ✅ show user msg immediately
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((prev) => {
+      const updated = [...prev, userMessage];
+      localStorage.setItem("glucoai_chat_messages", JSON.stringify(updated));
+      return updated;
+    });
 
     // reset input
     setInput("");
@@ -81,7 +108,11 @@ export default function Chatbot() {
         timestamp: new Date(),
       };
 
-      setMessages((prev) => [...prev, assistantMessage]);
+      setMessages((prev) => {
+        const updated = [...prev, assistantMessage];
+        localStorage.setItem("glucoai_chat_messages", JSON.stringify(updated));
+        return updated;
+      });
     } catch (err: any) {
       console.error("Chatbot API Error:", err);
 
@@ -94,11 +125,16 @@ export default function Chatbot() {
         timestamp: new Date(),
       };
 
-      setMessages((prev) => [...prev, assistantMessage]);
+      setMessages((prev) => {
+        const updated = [...prev, assistantMessage];
+        localStorage.setItem("glucoai_chat_messages", JSON.stringify(updated));
+        return updated;
+      });
     } finally {
       setIsLoading(false);
     }
   };
+
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
